@@ -8,20 +8,24 @@ The project follows a documentation-driven, project-based learning approach, com
 
 ## Project Highlights
 
+**Machine Learning Fundamentals implementation completed (Day 1–6).**
+
 | Metric | Current Result |
 |---|---:|
-| Synthetic customer records | 1,000 |
-| Evaluated model configurations | 6 |
+| Synthetic development records | 1,000 |
+| Independent synthetic evaluation records | 1,000 |
+| Day 5 model configurations | 6 |
+| Day 6 model-threshold configurations | 34 |
 | Cross-validation strategy | 5-fold stratified |
-| Best mean validation accuracy | 73.50% |
-| Best mean validation recall | 72.61% |
-| Best mean validation F1-score | 62.40% |
-| Recall improvement through class weighting | +25.97 pp |
-| Completed learning sessions | 5 |
+| OOF recall improvement | +29.70 pp |
+| Independent evaluation recall | 74.73% |
+| Independent evaluation precision | 51.50% |
+| Independent evaluation F2-score | 68.54% |
+| Completed implementation sessions | 6 |
 
-**Current model candidate:** Logistic Regression with balanced class weights.
+**Selected model:** Balanced Logistic Regression with a decision threshold of 0.45.
 
-All reported results are based on synthetic data and controlled educational experiments.
+The locked configuration passed the experimental minimum precision requirement of 50% on independent synthetic data. These results do not establish production readiness.
 
 ## Project Objectives
 
@@ -57,75 +61,42 @@ All reported results are based on synthetic data and controlled educational expe
 
 ```mermaid
 flowchart TD
-    A[Synthetic Customer Dataset] --> B[Feature and Target Separation]
-    B --> C[Stratified Train-Test Split]
-
-    C --> D[Training Partition: 800 Records]
-    C --> E[Test Partition: 200 Records]
-
-    D --> F[5-Fold Stratified Cross-Validation]
-
-    subgraph Candidates[Candidate Model Configurations]
-        G[Majority Baseline]
-        H[Logistic Regression Pipeline]
-        I[Balanced Logistic Regression Pipeline]
-        J[Decision Tree]
-        K[Limited Decision Tree]
-        L[Random Forest]
-    end
-
-    F --> G
-    F --> H
-    F --> I
-    F --> J
-    F --> K
-    F --> L
-
-    G --> M[Validation Metrics]
-    H --> M
-    I --> M
-    J --> M
-    K --> M
-    L --> M
-
-    M --> N[Model Comparison]
-    N --> O[Overfitting Analysis]
-    O --> P[Selected Model Candidate]
-    P --> Q[Planned Model Optimization]
-
-    E --> R[Day 4 Holdout Evaluation]
-    E -. Excluded from Day 5 selection .-> S[Reserved Test Partition]
+    A[Development dataset: 1000 records] --> B[Stratified split]
+    B --> C[800 training records]
+    B --> D[200 reserved records]
+    D --> E[Day 4 holdout evaluation]
+    C --> F[Day 5: five-fold CV, six configurations]
+    F --> G[Model comparison and overfitting analysis]
+    C --> H[Day 6: OOF probabilities for two LR candidates]
+    G --> H
+    H --> I[Evaluate 34 model-threshold combinations]
+    I --> J[Maximize F2 with precision at least 50 percent]
+    J --> K[Lock balanced LR and threshold 0.45]
+    K --> L[Refit on all 1000 development records]
+    A --> L
+    L --> M[Independent evaluation]
+    N[New synthetic dataset: 1000 records, seed 2026] --> M
+    M --> O[Report metrics without further tuning]
 ```
 
-The model selection workflow evaluates multiple classification configurations using the same stratified cross-validation strategy.
-
-Preprocessing is fitted independently within each training fold to reduce the risk of data leakage.
+The 200-record partition was excluded from Day 5 and Day 6 selection, but had already been inspected in Day 4. A separate synthetic sample was therefore generated for independent evaluation after locking the configuration.
 
 ### Training and Inference Pipeline
 
 ```mermaid
 flowchart TD
-    A[Training Features] --> B[Fit Pipeline]
-    T[Training Labels] --> B
-
-    subgraph Pipeline[Fitted Scikit-learn Pipeline]
-        C[StandardScaler]
-        D[Logistic Regression]
-        C --> D
-    end
-
-    B --> Pipeline
-
-    E[Evaluation or New Customer Features] --> F[Predict Using Fitted Pipeline]
-    Pipeline --> F
-
-    F --> G[Predicted Class]
-    F --> H[Estimated Class Probability]
+    A[Development features and labels] --> B[Fit pipeline]
+    B --> C[Fitted StandardScaler and balanced Logistic Regression]
+    D[New customer features] --> E[Transform using fitted scaler]
+    C --> E
+    E --> F[Logistic Regression predict_proba]
+    F --> G[Estimated churn probability]
+    G --> H{Score at least 0.45?}
+    H -->|Yes| I[Churn: 1]
+    H -->|No| J[Not churn: 0]
 ```
 
-The preprocessing and classification components are combined into a single Scikit-learn Pipeline to ensure consistent feature transformations during training and inference.
-
-The Day 4 script demonstrates this training and inference workflow. Day 5 evaluates candidate configurations through cross-validation but does not yet persist a final trained model.
+The fitted pipeline ensures consistent preprocessing. The custom threshold is applied explicitly to positive-class probability estimates. Model persistence and API serving are planned for Day 7; the estimator alone does not preserve this external decision rule.
 
 ## Project Structure
 
@@ -133,7 +104,8 @@ The Day 4 script demonstrates this training and inference workflow. Day 5 evalua
 hybrid-ai-customer-churn/
 ├── data/
 │   ├── customer_churn.csv
-│   └── customer_churn_v2.csv
+│   ├── customer_churn_v2.csv
+│   └── customer_churn_evaluation.csv
 ├── notebooks/
 ├── src/
 │   ├── day01_numpy.py
@@ -142,11 +114,14 @@ hybrid-ai-customer-churn/
 │   ├── day3_eda.py
 │   ├── day4_generate_dataset.py
 │   ├── day4_train_model.py
-│   └── day5_model_comparison.py
+│   ├── day5_model_comparison.py
+│   ├── day6_model_optimization.py
+│   └── day6_independent_evaluation.py
 ├── .gitignore
 ├── LEARNING_NOTES_DAY_01-03.md
 ├── LEARNING_NOTES_DAY_04.md
 ├── LEARNING_NOTES_DAY_05.md
+├── LEARNING_NOTES_DAY_06.md
 ├── README.md
 └── requirements.txt
 ```
@@ -160,7 +135,7 @@ hybrid-ai-customer-churn/
 | Day 3 | Exploratory Data Analysis | Completed |
 | Day 4 | Machine Learning Fundamentals and Logistic Regression | Completed |
 | Day 5 | Model Comparison, Cross-Validation and Class Weighting | Completed |
-| Day 6 | Model Optimization, Threshold Tuning and Data Leakage Prevention | Planned |
+| Day 6 | Threshold Optimization and Independent Evaluation | Completed |
 | Day 7 | Model Serialization and FastAPI Serving | Planned |
 | Day 8 | Testing, Refactoring and Documentation | Planned |
 | Day 9 | Introduction to MLflow and Experiment Tracking | Planned |
@@ -272,6 +247,24 @@ Improved mean validation recall from 46.64% to 72.61% and mean validation F1-sco
 
 The improvement was achieved without changing the underlying classification algorithm.
 
+### Day 6 — Model Optimization & Independent Evaluation
+
+**Status:** Implementation completed
+
+**Topics covered:**
+
+- Out-of-fold probability estimates and threshold tuning.
+- Precision-recall curves, Average Precision, and F2-score.
+- Constraint-based selection and data leakage prevention.
+- Independent synthetic evaluation with a locked configuration.
+
+**Scripts:**
+
+- `src/day6_model_optimization.py`
+- `src/day6_independent_evaluation.py`
+
+**Key achievement:** Improved pooled OOF recall from 46.62% to 76.32%, then achieved 74.73% recall and 51.50% precision on a new synthetic evaluation dataset.
+
 ## Dataset
 
 This project uses entirely synthetic customer churn datasets created for educational purposes and reproducible experimentation.
@@ -281,7 +274,8 @@ This project uses entirely synthetic customer churn datasets created for educati
 | Dataset | Records | Input Features | Purpose |
 |---|---:|---:|---|
 | `customer_churn.csv` | 5 | 2 | Python, preprocessing, and EDA fundamentals |
-| `customer_churn_v2.csv` | 1,000 | 3 | Model training, comparison, and evaluation |
+| `customer_churn_v2.csv` | 1,000 | 3 | Model development and final training |
+| `customer_churn_evaluation.csv` | 1,000 | 3 | Independent synthetic evaluation |
 
 ### Dataset Schema
 
@@ -290,7 +284,7 @@ This project uses entirely synthetic customer churn datasets created for educati
 | customer | Unique customer identifier | Identifier |
 | age | Customer age | Input feature |
 | monthly_bill | Monthly customer bill | Input feature |
-| tenure_months | Subscription duration in months | Input feature (v2 only) |
+| tenure_months | Subscription duration in months | Input feature (v2 and evaluation) |
 | churn | 0 = Not Churn, 1 = Churn | Target |
 
 ### Dataset v2 Statistics
@@ -305,6 +299,17 @@ This project uses entirely synthetic customer churn datasets created for educati
 | Random seed | 42 |
 
 The dataset contains moderate class imbalance, with approximately twice as many non-churn customers as churn customers.
+
+### Independent Evaluation Dataset
+
+| Metric | Value |
+|---|---:|
+| Total records | 1,000 |
+| Not churn | 632 (63.2%) |
+| Churn | 368 (36.8%) |
+| Random seed | 2026 |
+
+Generated using the same underlying mechanism as the development dataset, but a different seed. This evaluates generalization to a new synthetic sample, not real-world distribution shift.
 
 ### Synthetic Data Generation
 
@@ -346,6 +351,9 @@ No real customer information, confidential company data, or production datasets 
 | Training samples per fold | 640 |
 | Validation samples per fold | 160 |
 | Default decision threshold | 0.5 |
+| Selected decision threshold | 0.45 |
+| Final training records | 1,000 |
+| Independent evaluation records | 1,000 |
 
 ### Candidate Models
 
@@ -397,6 +405,8 @@ The 200-record test partition is excluded from Day 5 model selection. However, i
 | Precision | Measures correctness of positive predictions |
 | Recall | Measures detection of actual churn customers |
 | F1-score | Balances precision and recall |
+| F2-score | Emphasizes recall |
+| Average Precision | Summarizes precision-recall ranking performance |
 | Recall standard deviation | Measures recall variability across folds |
 | Accuracy gap | Compares training and validation accuracy |
 
@@ -540,35 +550,86 @@ Recall also became more variable across validation folds.
 - Model selection should consider the intended business objective rather than accuracy alone.
 - The synthetic dataset generation process may contribute to the stronger performance of Logistic Regression.
 
-### Selected Model Candidate
+### Day 6 — Model Optimization
 
-**Logistic Regression with balanced class weights.**
+Two Logistic Regression candidates (ordinary and balanced) were evaluated using pooled out-of-fold probabilities from five-fold stratified cross-validation on 800 records. Each candidate was evaluated at 17 thresholds from 0.10 to 0.90 in increments of 0.05.
 
-| Selection Criterion | Result |
-|---|---:|
-| Mean validation recall | 72.61% |
-| Mean validation F1-score | 62.40% |
-| Mean validation precision | 55.15% |
-| Mean validation accuracy | 70.87% |
-| Training-validation accuracy gap | -0.37 pp |
+The selection objective was to maximize F2-score subject to an experimental minimum precision of 50%, breaking ties by precision and then recall.
 
-The balanced Logistic Regression configuration was selected for further experimentation because it achieved the highest mean validation recall and F1-score among the evaluated configurations.
+| Metric | Ordinary LR (0.50) | Balanced LR (0.50) | Balanced LR (0.45) |
+|---|---:|---:|---:|
+| Accuracy | 73.50% | 70.87% | 67.25% |
+| Precision | 63.92% | 54.67% | 50.50% |
+| Recall | 46.62% | 72.56% | 76.32% |
+| F1-score | 53.91% | 62.36% | 60.78% |
+| F2-score | 49.28% | 68.10% | 69.24% |
+| False negatives | 142 | 73 | 63 |
+| False positives | 70 | 160 | 199 |
 
-The selection assumes that detecting potential churn customers is more important than maximizing overall classification accuracy.
+Recall improved by 29.70 percentage points and false negatives decreased by 55.63% relative to ordinary Logistic Regression at threshold 0.50, at the cost of additional false positives.
 
-This is a provisional model selection decision. Business-specific error costs, decision threshold optimization, probability calibration, and independent evaluation remain necessary.
+#### Top Eligible Configurations
 
-The selected configuration has not yet been serialized or deployed.
+| Model | Threshold | Precision | Recall | F2-score |
+|---|---:|---:|---:|---:|
+| Balanced LR | 0.45 | 50.50% | 76.32% | 69.24% |
+| Ordinary LR | 0.30 | 51.41% | 75.56% | 69.07% |
+| Balanced LR | 0.50 | 54.67% | 72.56% | 68.10% |
+| Ordinary LR | 0.35 | 55.13% | 70.68% | 66.90% |
+| Balanced LR | 0.55 | 56.17% | 65.04% | 63.05% |
+
+Balanced LR at threshold 0.30 achieved F2 of 75.37%, but failed the precision constraint (44.34%). The top two eligible configurations differ by only 0.17 pp in F2; statistical superiority has not been established.
+
+Average Precision was 0.6426 for ordinary LR and 0.6433 for balanced LR, suggesting similar ranking performance despite different default operating points. Probability calibration was not evaluated.
+
+### Selected Model Configuration
+
+| Parameter | Value |
+|---|---|
+| Preprocessing | StandardScaler |
+| Algorithm | Logistic Regression |
+| Class weight | balanced |
+| Maximum iterations | 1000 |
+| Decision threshold | 0.45 |
+| Selection objective | F2-score |
+| Minimum precision | 50% (educational constraint) |
+
+This configuration was locked before independent evaluation and refitted on all 1,000 original development records.
+
+### Independent Evaluation
+
+| Metric | Selected OOF | Independent | Change |
+|---|---:|---:|---:|
+| Accuracy | 67.25% | 64.80% | -2.45 pp |
+| Precision | 50.50% | 51.50% | +1.00 pp |
+| Recall | 76.32% | 74.73% | -1.59 pp |
+| F1-score | 60.78% | 60.98% | +0.20 pp |
+| F2-score | 69.24% | 68.54% | -0.70 pp |
+| Average Precision | 64.33% | 71.25% | +6.92 pp |
+
+**Precision requirement: PASS.** The configuration exceeded the 50% minimum by 1.50 pp without further tuning.
+
+#### Independent Confusion Matrix
+
+| Actual / Predicted | Not Churn | Churn |
+|---|---:|---:|
+| Not Churn | 373 (TN) | 259 (FP) |
+| Churn | 93 (FN) | 275 (TP) |
+
+The model detected 275 of 368 actual churn cases and incorrectly flagged 259 non-churn customers. Accuracy exceeded the independent majority-class baseline of 63.20% by only 1.60 pp.
+
+The recall-oriented objective accepts lower accuracy and additional false positives. Actual retention costs and intervention effectiveness have not been measured.
 
 ### Evaluation Methodology Note
 
-Day 4 results were obtained using a single holdout test evaluation.
+- Day 4: single 200-record holdout evaluation.
+- Day 5: mean metrics across five validation folds on 800 records.
+- Day 6: pooled OOF metrics on the same 800 records for model and threshold selection.
+- Independent evaluation: a new 1,000-record synthetic sample, after refitting the locked configuration on all development records.
 
-Day 5 results were obtained using five-fold stratified cross-validation on the training partition.
+These evaluation methods are not interchangeable. OOF selection metrics may be optimistic. Differences in Average Precision between OOF and independent evaluation may reflect class prevalence, training size, and sampling variation, not solely improved model quality.
 
-These results represent different evaluation methodologies and should not be treated as directly comparable performance measurements.
-
-The reported class weighting improvement is calculated exclusively from the two Logistic Regression configurations evaluated under the same Day 5 cross-validation strategy.
+The selected model has not yet been serialized or deployed.
 
 ## Engineering Principles
 
@@ -683,15 +744,29 @@ The model comparison script evaluates six candidate configurations and reports:
 
 The results are sorted by mean validation recall.
 
+**Day 6 — Model Optimization and Independent Evaluation**
+
+```bash
+python src/day6_model_optimization.py
+python src/day6_independent_evaluation.py
+```
+
+The optimization script reports 34 configurations, selects an eligible operating point, and displays precision-recall and threshold-analysis plots. Close each plot window to continue execution. The independent evaluation script generates `data/customer_churn_evaluation.csv`, refits the locked configuration, and reports independent metrics and the precision constraint check.
+
+Do not tune the configuration using the independent evaluation results. A new untouched evaluation sample would be needed after further selection.
+
 ## Current Limitations
 
 - All datasets are synthetic and do not represent verified real-world customer behavior.
 - The synthetic data generation process may favor Logistic Regression.
 - Only a limited number of classification configurations have been evaluated.
-- Cross-validation scores were used for model selection and require independent confirmation.
+- OOF scores were used for selection and may be optimistic; independent confirmation is limited to one synthetic sample from the same generating process.
 - The original test partition was previously inspected during Day 4.
 - Hyperparameter optimization has not been performed.
-- Decision threshold optimization has not been performed.
+- Threshold optimization was limited to 17 discrete candidates per model.
+- Statistical confidence intervals and repeated independent evaluations have not been performed.
+- Independent precision exceeded the experimental constraint by only 1.50 pp.
+- Distribution shift and real-world generalization have not been evaluated.
 - Probability calibration has not been evaluated.
 - The selected model still misses a proportion of actual churn cases.
 - Improved recall comes with reduced precision.
@@ -721,12 +796,14 @@ The current implementation is an educational Machine Learning experimentation pr
 - [x] Overfitting Analysis
 - [x] Class Weighting
 - [x] Initial Model Candidate Selection
-- [ ] Day 6 — Model Optimization
-- [ ] Decision Threshold Tuning
-- [ ] Precision-Recall Trade-off Analysis
-- [ ] Out-of-Fold Prediction Evaluation
-- [ ] Extended Data Leakage Prevention
-- [ ] Independent Model Evaluation
+- [x] Day 6 — Model Optimization
+- [x] Decision Threshold Tuning
+- [x] Precision-Recall Trade-off Analysis
+- [x] Out-of-Fold Prediction Evaluation
+- [x] Extended Data Leakage Prevention
+- [x] Independent Model Evaluation
+
+- [ ] Final Machine Learning Fundamentals assessment
 
 ### Phase 2 — Model Serving & MLOps Fundamentals
 
@@ -796,6 +873,7 @@ Detailed learning notes include technical explanations, implementation details, 
 | [Day 1–3 Learning Notes](LEARNING_NOTES_DAY_01-03.md) | Python, NumPy, Pandas, data preprocessing, and EDA |
 | [Day 4 Learning Notes](LEARNING_NOTES_DAY_04.md) | Machine Learning pipelines, Logistic Regression, and model evaluation |
 | [Day 5 Learning Notes](LEARNING_NOTES_DAY_05.md) | Decision Tree, Random Forest, cross-validation, overfitting, class weighting, and model selection |
+| [Day 6 Learning Notes](LEARNING_NOTES_DAY_06.md) | OOF predictions, threshold optimization, F2-score, and independent evaluation |
 
 ## Official Documentation
 
@@ -823,6 +901,10 @@ Detailed learning notes include technical explanations, implementation details, 
 - [Make Scorer](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.make_scorer.html)
 - [Model Evaluation](https://scikit-learn.org/stable/modules/model_evaluation.html)
 - [Decision Threshold Tuning](https://scikit-learn.org/stable/modules/classification_threshold.html)
+- [Out-of-Fold Predictions](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_predict.html)
+- [F-beta Score](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.fbeta_score.html)
+- [Precision-Recall Curve](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.precision_recall_curve.html)
+- [Average Precision](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.average_precision_score.html)
 - [Probability Calibration](https://scikit-learn.org/stable/modules/calibration.html)
 - [Common Pitfalls and Recommended Practices](https://scikit-learn.org/stable/common_pitfalls.html)
 
@@ -835,29 +917,19 @@ Detailed learning notes include technical explanations, implementation details, 
 
 ## Project Status
 
-**In Progress — Machine Learning Foundations**
+**Machine Learning Fundamentals — Implementation Completed; Final Assessment Pending**
 
 ### Current Milestone
 
-Day 5 — Model Comparison and Improvement.
+Day 6 — Model Optimization and Independent Evaluation.
 
-The project has progressed from basic data processing to reproducible classification experiments involving six model configurations, stratified cross-validation, overfitting analysis, and class weighting.
-
-Balanced Logistic Regression has been selected as the current model candidate based on its mean validation recall and F1-score.
+The selected balanced Logistic Regression configuration with threshold 0.45 achieved 74.73% recall and 51.50% precision on 1,000 independently generated synthetic records. The experimental precision requirement was met. The project remains educational and is not production-ready.
 
 ### Next Milestone
 
-Day 6 — Model Optimization, Decision Threshold Tuning and Data Leakage Prevention.
+Day 7 — Model Serialization and FastAPI Serving, after documentation, portfolio publication, and the final fundamentals assessment.
 
-The next implementation will focus on:
-
-- Exploring decision threshold optimization.
-- Evaluating precision-recall trade-offs.
-- Analyzing out-of-fold predictions and confusion matrices.
-- Reviewing data leakage prevention.
-- Preparing the selected model for serialization and API serving.
-
-The subsequent phase will introduce Model Serving and MLOps Fundamentals before progressing toward separate Generative AI Engineering projects.
+Planned work includes persisting the fitted pipeline and inference threshold, loading the artifact without retraining, implementing a prediction API, and validating inference behavior.
 
 ---
 
